@@ -1,16 +1,14 @@
 /* =========================================================
-   CẤU HÌNH ĐĂNG NHẬP GOOGLE
-   Làm theo hướng dẫn trong README.md (mục "Bật đăng nhập Google"),
-   rồi dán đoạn firebaseConfig của bạn vào đây, thay cho các chữ DIEN_...
-
-   Nếu để nguyên như dưới, trang vẫn chạy bình thường,
-   chỉ là tiến độ lưu trên máy, không lưu theo tài khoản.
+   CẤU HÌNH ĐĂNG NHẬP GOOGLE (Firebase – dự án behoctienganh)
+   Mã này được phép công khai. Dữ liệu được bảo vệ bằng
+   quy tắc Firestore (file firestore.rules).
    ========================================================= */
 window.FIREBASE_CONFIG = {
-  apiKey: "DIEN_API_KEY",
-  authDomain: "DIEN_TEN_DU_AN.firebaseapp.com",
-  projectId: "DIEN_TEN_DU_AN",
-  storageBucket: "DIEN_TEN_DU_AN.appspot.com",
-  messagingSenderId: "DIEN_SO",
-  appId: "DIEN_APP_ID"
+  apiKey: "AIzaSyAYYboBcC9cZKr79pSSOmf6BZ7WGL8K7bw",
+  authDomain: "behoctienganh-ad772.firebaseapp.com",
+  projectId: "behoctienganh-ad772",
+  storageBucket: "behoctienganh-ad772.firebasestorage.app",
+  messagingSenderId: "287775858430",
+  appId: "1:287775858430:web:8fc7ef0591f7109ea34faf",
+  measurementId: "G-1ZFMKGSM8W"
 };
