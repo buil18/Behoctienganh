@@ -413,3 +413,16 @@ input[type=text] { font: inherit; border: 2px solid var(--line); border-radius: 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .stickers.mini { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .stickers.mini .stk { font-size: 1.5rem; border-radius: 12px; }
+/* chuyển nhanh Bon / Bi */
+.swi { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg); border-radius: 18px; padding: 5px; }
+.swi button { border: 0; background: none; border-radius: 14px; display: flex; align-items: center; gap: 6px; padding: 5px 6px; font-weight: 800; font-family: var(--display); font-size: 1rem; text-align: left; color: var(--muted); line-height: 1.1; }
+.swi button small { display: block; font-family: var(--font); font-size: .7rem; font-weight: 700; }
+.swi button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 3px 0 var(--line), inset 0 0 0 2px var(--brand); }
+.swi .sav { width: 34px; height: 34px; flex: none; display: block; }
+.swi.m { display: inline-grid; padding: 3px; gap: 3px; border-radius: 14px; }
+.swi.m button { padding: 3px 8px 3px 3px; font-size: .9rem; }
+.swi.m .sav { width: 28px; height: 28px; }
+@media (min-width: 900px) { .top .swi.m { display: none; } }
+.av.avk { padding: 0; overflow: hidden; } .av.avk svg { width: 100%; height: 100%; }
+.bodysvg .bp.hit [fill="transparent"] { fill: rgba(34, 165, 91, .35); }
+.bodysvg .bp.miss [fill="transparent"] { fill: rgba(229, 72, 77, .3); }

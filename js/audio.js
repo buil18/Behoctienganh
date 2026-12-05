@@ -58,6 +58,34 @@ var SFX = (function () {
   };
 })();
 
+/* ---------------- Giọng tự nhiên thu sẵn (thư mục audio/) ---------------- */
+var AUD = (function () {
+  var el = null, map = window.AUDIO_MAP || {};
+  function norm(t) { return String(t || "").replace(/\s+/g, " ").trim(); }
+  function file(text, who) {
+    if (!ST || !ST.set || ST.set.voice === "device") return null;
+    var t = norm(text), h = (who && map[who + "|" + t]) || map[t];
+    return h ? "audio/" + h + ".mp3" : null;
+  }
+  function audio() { if (!el) { el = new Audio(); el.preload = "auto"; el.setAttribute("playsinline", ""); } return el; }
+  function play(src, slow, onStart, onEnd) {
+    var a = audio(), done = false;
+    function fin(ok) { if (done) return; done = true; a.onended = a.onerror = null; onEnd(ok); }
+    a.onended = function () { fin(true); };
+    a.onerror = function () { fin(false); };
+    a.src = src;
+    var r = slow ? 0.72 : (ST.set.rate === "fast" ? 1.12 : 1);
+    try { a.defaultPlaybackRate = r; a.playbackRate = r; a.preservesPitch = true; } catch (e) {}
+    var pr = a.play();
+    if (onStart) onStart();
+    if (pr && pr.catch) pr.catch(function (e) { if (e && e.name === "AbortError") return; fin(false); });
+  }
+  function stop() { if (el) { el.onended = el.onerror = null; try { el.pause(); } catch (e) {} } }
+  /* iPhone/iPad: mở khóa phát âm thanh ở lần chạm đầu tiên */
+  function unlock() { try { var a = audio(); a.src = "audio/silence.mp3"; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+  return { file: file, play: play, stop: stop, unlock: unlock };
+})();
+
 /* ---------------- Giọng đọc ---------------- */
 var VOICE = (function () {
   var synth = window.speechSynthesis || null, voices = [], seqTok = 0;
@@ -89,33 +117,38 @@ var VOICE = (function () {
     u.pitch = o.pitch || (o.vi ? 1 : 1.1);
     return u;
   }
-  function stop() { seqTok++; try { if (synth) synth.cancel(); } catch (e) {} }
+  function stop() { seqTok++; AUD.stop(); try { if (synth) synth.cancel(); } catch (e) {} }
   /* list: [{text, pitch, gender}], onLine(i), onEnd() */
   function seq(list, slow, onLine, onEnd, vi) {
-    if (!synth || !window.SpeechSynthesisUtterance) { toast("Máy này chưa có giọng đọc. Hãy mở bằng Chrome hoặc Safari."); return; }
     stop(); var tok = ++seqTok, i = 0;
     try { if (synth.paused) synth.resume(); } catch (e) {}
     function next() {
       if (tok !== seqTok) return;
       if (i >= list.length) { if (onEnd) onEnd(); return; }
-      var it = list[i], u = mk(it.text, { slow: slow, pitch: it.pitch, gender: it.gender, vi: vi });
-      var k = i, done = false;
+      var it = list[i], k = i, done = false;
       function fin() { if (done) return; done = true; i++; setTimeout(next, it.gap != null ? it.gap : 250); }
+      var f = !vi && AUD.file(it.text, it.who);
+      if (f) { AUD.play(f, slow, function () { if (tok === seqTok && onLine) onLine(k); }, function (ok) { if (tok !== seqTok) return; if (ok) fin(); else { f = null; speakDev(); } }); return; }
+      speakDev();
+      function speakDev() {
+      if (!synth || !window.SpeechSynthesisUtterance) { toast("Máy này chưa có giọng đọc. Hãy mở bằng Chrome hoặc Safari."); return; }
+      var u = mk(it.text, { slow: slow, pitch: it.pitch, gender: it.gender, vi: vi });
       u.onstart = function () { if (tok === seqTok && onLine) onLine(k); };
       u.onend = fin;
       u.onerror = function (e) { if (e && (e.error === "interrupted" || e.error === "canceled")) return; fin(); };
       /* phòng khi trình duyệt không báo onend */
       setTimeout(function () { if (!done && tok === seqTok && !synth.speaking) fin(); }, 400 + String(it.text).length * 160 / (slow ? 0.6 : 0.85));
       synth.speak(u);
+      }
     }
     /* Chrome cần chút nghỉ sau cancel */
     setTimeout(next, 60);
   }
-  function say(text, slow, opt) { opt = opt || {}; seq([{ text: text, pitch: opt.pitch, gender: opt.gender }], slow, null, opt.onEnd); }
+  function say(text, slow, opt) { opt = opt || {}; seq([{ text: text, who: opt.who, pitch: opt.pitch, gender: opt.gender }], slow, null, opt.onEnd); }
   function hasVi() { return voices.some(function (v) { return /^vi/i.test(v.lang || ""); }); }
   function sayVi(text) { if (!ST.set.vi || !hasVi()) return false; seq([{ text: text }], false, null, null, true); return true; }
   /* iPhone/iPad: phải phát một câu trong lần chạm đầu tiên thì về sau mới đọc được */
-  function unlock() { try { if (!synth) return; var u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u); } catch (e) {} }
+  function unlock() { AUD.unlock(); try { if (!synth) return; var u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u); } catch (e) {} }
   return { say: say, seq: seq, stop: stop, hasVi: hasVi, sayVi: sayVi, unlock: unlock, ok: function () { return !!synth; } };
 })();
 

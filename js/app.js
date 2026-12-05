@@ -57,8 +57,8 @@ function stepDone(id, k, stars) {
   dayDid("les"); save();
 }
 function stickerOf(L) { var i = LIST().indexOf(L); return STICKERS[(i + (ST.g === 3 ? 5 : 0)) % STICKERS.length]; }
-function dayDid(k) { var d = dkey(); if (ST.today.d !== d) ST.today = { d: d, n: 0 }; ST.today.k = ST.today.k || {}; ST.today.k[k] = 1; }
-function didToday(k) { return ST.today.d === dkey() && ST.today.k && ST.today.k[k]; }
+function dayDid(k) { var d = dkey(); if (P().today.d !== d) P().today = { d: d, n: 0 }; P().today.k = P().today.k || {}; P().today.k[k] = 1; }
+function didToday(k) { return P().today.d === dkey() && P().today.k && P().today.k[k]; }
 function totalStars() { var n = 0; LIST().forEach(function (L) { n += lp(L.id).stars || 0; }); return n; }
 
 /* ---------------- điều hướng ---------------- */
@@ -91,11 +91,11 @@ function render() {
   document.body.dataset.g = ST.g || 1;
   if (!ST.g) { $("#app").innerHTML = vPick(); return; }
   var sec = secNow(), secs = SECS[ST.g], h = "";
-  h += '<div class="shell"><aside class="side" aria-label="Menu"><div class="sbrand"><div class="mini">' + buddySVG(buddy(), "happy") + '</div><div><b>Bé học tiếng Anh</b><span>Lớp ' + ST.g + " cùng " + buddy() + "</span></div></div><nav class=\"snav\">";
+  h += '<div class="shell"><aside class="side" aria-label="Menu"><div class="sbrand"><div class="mini">' + buddySVG(buddy(), "happy") + '</div><div><b>Bé học tiếng Anh</b><span>' + buddy() + " · Lớp " + ST.g + "</span></div></div>" + switcher() + "<nav class=\"snav\">";
   secs.forEach(function (s) { h += '<button class="sitem" data-act="nav" data-v="' + s[0] + '"' + (sec === s[0] ? ' aria-current="page"' : "") + '><span class="si">' + s[1] + "</span>" + s[2] + "</button>"; });
   h += '</nav><div class="sfoot">' + acctBlock() + "</div></aside>";
   h += '<div class="main"><div class="col' + (/^(home|games|stats|lessons)$/.test(V.name) ? " wide" : "") + '" id="col">';
-  h += '<header class="top">' + (STACK.length && V.name !== "home" ? '<button class="back" data-act="back">‹ Quay lại</button>' : '<div class="brandm"><div class="mini">' + buddySVG(buddy(), "happy") + "</div>Lớp " + ST.g + "</div>") +
+  h += '<header class="top">' + (STACK.length && V.name !== "home" ? '<button class="back" data-act="back">‹ Quay lại</button>' : "") + switcher("m") +
     '<span class="grow"></span><span class="starchip" title="Số sao">⭐ ' + totalStars() + '</span>' + acctBtn() + "</header>";
   h += '<main id="view" class="stack">' + viewHtml() + "</main></div></div></div>";
   var tabs = [["home", "🏠", "Trang chính"], ["lessons", "📚", "Bài học"], ["review", "🔁", "Ôn tập"], ["practice", "🎯", "Luyện tập"], ["settings", "⚙️", "Cài đặt"]];
@@ -105,6 +105,12 @@ function render() {
   h += "</nav>";
   $("#app").innerHTML = h;
   afterRender();
+}
+/* nút chuyển nhanh giữa Bon (Lớp 1) và Bi (Lớp 3), tiến độ mỗi bé giữ riêng */
+function switcher(m) {
+  return '<div class="swi' + (m ? " m" : "") + '" role="group" aria-label="Đổi người học">' + [[1, "Bon"], [3, "Bi"]].map(function (x) {
+    return '<button data-act="switch" data-g="' + x[0] + '" aria-pressed="' + (ST.g === x[0]) + '" title="' + x[1] + " · Lớp " + x[0] + '"><span class="sav">' + buddySVG(x[1], "happy") + "</span><span>" + x[1] + (m ? "" : '<small>Lớp ' + x[0] + "</small>") + "</span></button>";
+  }).join("") + "</div>";
 }
 function secNow() {
   if (SEC_OF[V.name]) return SEC_OF[V.name];
@@ -136,15 +142,15 @@ var VIEWS = {}, AFTER = {}, ACTS = {};
 
 /* ---------------- chọn lớp ---------------- */
 function vPick() {
-  return '<div class="pickwrap"><div><h1>Bé học tiếng Anh</h1><p class="muted" style="font-weight:800;margin-top:6px">Con học lớp mấy? Chọn bạn đồng hành nhé!</p></div>' +
+  return '<div class="pickwrap"><div><h1>Bé học tiếng Anh</h1><p class="muted" style="font-weight:800;margin-top:6px">Hôm nay ai học nào?</p></div>' +
     '<div class="picks"><button class="pk g1" data-act="pick" data-g="1"><div class="bwrap float">' + buddySVG("Bon", "happy") + '</div><b>Bon</b><span>Lớp 1 · Làm quen</span></button>' +
     '<button class="pk g3" data-act="pick" data-g="3"><div class="bwrap float">' + buddySVG("Bi", "happy") + '</div><b>Bi</b><span>Lớp 3 · 20 Unit</span></button></div>' +
-    '<p class="small muted">Có thể đổi lớp bất cứ lúc nào trong Cài đặt.</p></div>';
+    '<p class="small muted">Bấm nút Bon / Bi ở góc trên để đổi người học bất cứ lúc nào. Tiến độ của mỗi bé được giữ riêng.</p></div>';
 }
 ACTS.pick = function (el) {
   ST.g = +el.dataset.g; save(); STACK = []; V = { name: "home" }; render();
   var b = buddy();
-  setTimeout(function () { VOICE.say(b === "Bon" ? "Hi! I'm Bon. Let's learn English!" : "Hello! I'm Bi. Let's learn English together!", false, { pitch: 1.35, gender: "m" }); }, 150);
+  setTimeout(function () { VOICE.say("Hi " + b + "! Let's learn English!"); }, 150);
   if (window.confettiBurst) confettiBurst();
 };
 
@@ -152,12 +158,12 @@ ACTS.pick = function (el) {
 VIEWS.home = function () {
   var cur = curLesson(), now = new Date(), h = "";
   var hello = cur ? (ST.g === 3 ? "Hôm nay mình học " + lName(cur) + " nhé!" : "Hôm nay mình học bài " + cur.title + " nhé!") : "Con học xong hết rồi, giỏi quá! Mình ôn lại và chơi trò chơi nhé.";
-  h += '<section class="hero">' + bw("happy") + '<div class="grow"><h1>Chào ' + esc(ST.name || "con") + "! Mình là " + buddy() + ".</h1>" +
-    '<div class="talkrow" style="margin-top:8px"><div class="bubble grow">' + esc(hello) + " " + sayBtn(ST.g === 3 ? "Hello! Let's learn English!" : "Hi! Let's learn!", "sm") + "</div></div>";
+  h += '<section class="hero">' + bw("happy") + '<div class="grow"><h1>Chào ' + buddy() + "!</h1>" +
+    '<div class="talkrow" style="margin-top:8px"><div class="bubble grow">' + esc(hello) + " " + sayBtn("Hi " + buddy() + "! Let's learn English!", "sm") + "</div></div>";
   h += '<div class="chk"><span class="fire">🔥 <b>' + streak() + '</b> ngày liền</span><div class="week" aria-label="Tuần này">';
   var mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
   ["T2", "T3", "T4", "T5", "T6", "T7", "CN"].forEach(function (d, i) {
-    var x = new Date(mon); x.setDate(mon.getDate() + i); var k = dkey(x), on = (ST.days[k] || 0) > 0;
+    var x = new Date(mon); x.setDate(mon.getDate() + i); var k = dkey(x), on = (P().days[k] || 0) > 0;
     h += '<span class="wd' + (on ? " on" : "") + (k === dkey() ? " now" : "") + '"><i>' + (on ? "✓" : "") + "</i>" + d + "</span>";
   });
   var tn = todayN(), goal = ST.set.goal || 10, pct = Math.min(100, Math.round(tn / goal * 100));
@@ -165,8 +171,8 @@ VIEWS.home = function () {
 
   /* các thẻ học */
   var cards = ST.g === 3
-    ? [["lessons", "📚", 1, "Bài học", "20 Unit"], ["review", "🔁", 2, "Ôn tập", "Có ôn lớp 1"], ["patterns", "💬", 3, "Mẫu câu", "Câu nói sẵn"], ["dlgs", "🗨️", 4, "Hội thoại", "Nghe Bi nói chuyện"], ["speak", "🎤", 5, "Luyện nói", "Nói cùng Bi"], ["listen", "🎧", 6, "Luyện nghe", "Nghe và chọn"], ["reading", "📖", 7, "Đọc hiểu", "Bài đọc ngắn"], ["grammar", "🧩", 8, "Ngữ pháp", "7 chủ điểm"], ["phonics", "🔤", 2, "Phát âm", "Âm và từ"], ["games", "🎮", 1, "Trò chơi", "Bóng bay, tàu hỏa…"]]
-    : [["lessons", "📚", 1, "Bài học", "12 bài"], ["alpha", "🔤", 2, "Chữ cái", "A đến Z"], ["patterns", "💬", 3, "Mẫu câu, bài vè", "Hát cùng Bon"], ["listen", "🎧", 6, "Luyện nghe", "Nghe và chạm"], ["speak", "🎤", 5, "Luyện nói", "Nói theo Bon"], ["rw", "✏️", 4, "Tập đọc, tập viết", "Đọc câu, tô chữ"], ["games", "🎮", 7, "Trò chơi", "Đếm, tô màu…"], ["review", "🔁", 8, "Ôn tập", "Ôn từ cũ"]];
+    ? [["lessons", "📚", 1, "Bài học", "20 Unit"], ["review", "🔁", 2, "Ôn tập", "Có ôn lớp 1"], ["patterns", "💬", 3, "Mẫu câu", "Câu nói sẵn"], ["dlgs", "🗨️", 4, "Hội thoại", "Nghe các bạn nói chuyện"], ["speak", "🎤", 5, "Luyện nói", "Nói theo mẫu"], ["listen", "🎧", 6, "Luyện nghe", "Nghe và chọn"], ["reading", "📖", 7, "Đọc hiểu", "Bài đọc ngắn"], ["grammar", "🧩", 8, "Ngữ pháp", "7 chủ điểm"], ["phonics", "🔤", 2, "Phát âm", "Âm và từ"], ["games", "🎮", 1, "Trò chơi", "Bóng bay, tàu hỏa…"]]
+    : [["lessons", "📚", 1, "Bài học", "12 bài"], ["alpha", "🔤", 2, "Chữ cái", "A đến Z"], ["patterns", "💬", 3, "Mẫu câu, bài vè", "Hát bài vè"], ["listen", "🎧", 6, "Luyện nghe", "Nghe và chạm"], ["speak", "🎤", 5, "Luyện nói", "Nói theo mẫu"], ["rw", "✏️", 4, "Tập đọc, tập viết", "Đọc câu, tô chữ"], ["games", "🎮", 7, "Trò chơi", "Đếm, tô màu…"], ["review", "🔁", 8, "Ôn tập", "Ôn từ cũ"]];
   h += '<section class="stack" style="gap:6px"><div class="sech"><h2>Hôm nay học gì?</h2><span class="muted small">Mỗi ngày một chút là giỏi rồi!</span></div><div class="cards">';
   cards.forEach(function (c) { h += '<button class="hc cx' + c[2] + '" data-act="nav" data-v="' + c[0] + '"><span class="em">' + c[1] + "</span><b>" + c[3] + "</b><span>" + c[4] + "</span></button>"; });
   h += "</div></section>";
@@ -195,7 +201,7 @@ function planCard(cur) {
   rows.forEach(function (r, i) {
     h += '<button class="prow' + (r.dn ? " dn" : "") + (i === cu ? " cur" : "") + '" ' + r.act + '><span class="pi cx' + r.c + '">' + r.ic + '</span><span class="grow"><span class="pk2">' + r.lab + '</span><br><span class="pt">' + esc(r.t) + "</span></span>" + (r.dn ? '<span class="okbadge">ĐÃ XONG ✓</span>' : (i === cu ? '<span class="go">Bắt đầu</span>' : "")) + "</button>";
   });
-  if (nd === rows.length) h += '<div class="talkrow">' + bw("cheer") + '<b>Xong hết kế hoạch hôm nay. ' + buddy() + " tự hào về con!</b></div>";
+  if (nd === rows.length) h += '<div class="talkrow">' + bw("cheer") + '<b>Xong hết kế hoạch hôm nay. Giỏi quá ' + buddy() + " ơi!</b></div>";
   return h + "</section>";
 }
 function roadCard(cur) {
@@ -219,7 +225,7 @@ function roadCard(cur) {
 }
 function weekCard() {
   var t = new Date(), vals = [], mx = 1, dn = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-  for (var i = 6; i >= 0; i--) { var d = new Date(t); d.setDate(t.getDate() - i); var v = ST.days[dkey(d)] || 0; vals.push([d, v]); if (v > mx) mx = v; }
+  for (var i = 6; i >= 0; i--) { var d = new Date(t); d.setDate(t.getDate() - i); var v = P().days[dkey(d)] || 0; vals.push([d, v]); if (v > mx) mx = v; }
   var h = '<section class="card stack"><h3>🔥 7 ngày qua</h3><div class="w7">';
   vals.forEach(function (x, i) { h += '<div class="w7c' + (i === 6 ? " now" : "") + '"><span>' + (x[1] || "") + '</span><i style="height:' + Math.max(6, Math.round(x[1] / mx * 80)) + '%"></i>' + dn[x[0].getDay()] + "</div>"; });
   return h + "</div></section>";
@@ -259,11 +265,11 @@ VIEWS.lesson = function () {
   var h = '<div class="lhead"><span class="em">' + L.icon + '</span><div class="grow"><h1>' + esc(lName(L)) + '</h1><p class="muted" style="font-weight:800">' + esc(lSub(L)) + " · " + L.words.length + " từ mới</p></div>" + (s.stars ? starsHtml(s.stars) : "") + "</div>";
   if (s.newSticker) { h += '<div class="card center pop"><div class="bigstars"><i>' + stickerOf(L) + '</i></div><h2>Con nhận được hình dán mới!</h2><p class="muted">Xem trong mục Tiến độ nhé.</p></div>'; delete s.newSticker; save(); setTimeout(function () { confettiBurst(); SFX.play("win"); }, 200); }
   var sub = {
-    w: ST.g === 3 ? "Ôn nhanh kiến thức lớp 1 liên quan" : (LOP1.lessons.indexOf(L) ? "Hát bài vè và ôn bài trước" : "Hát bài vè cùng Bon"),
+    w: ST.g === 3 ? "Ôn nhanh kiến thức lớp 1 liên quan" : (LOP1.lessons.indexOf(L) ? "Hát bài vè và ôn bài trước" : "Hát bài vè"),
     l: "Xem tranh, nghe và nói theo " + L.words.length + " từ, mẫu câu" + (ST.g === 3 ? " và hội thoại" : " và bài vè"),
     p: s.best != null ? "Điểm cao nhất: " + s.best + "%" : "Chọn tranh, điền chữ, xếp câu",
     g: "Chơi " + GAMES[lessonGame(L)].title + " với từ của bài",
-    u: ST.g === 3 ? "Đóng vai hội thoại, góc phụ huynh" : "Nói theo Bon, góc phụ huynh"
+    u: ST.g === 3 ? "Đóng vai hội thoại, góc phụ huynh" : "Nói theo mẫu, góc phụ huynh"
   };
   var cols = { w: 4, l: 2, p: 1, g: 3, u: 5 };
   h += '<div class="steps">';
@@ -297,13 +303,13 @@ function startWarm(L) {
   if (ST.g === 3) {
     var pool = []; (L.link || []).forEach(function (id) { var g = getL(id); if (g) g.words.forEach(function (w) { pool.push(w); }); });
     var all = g1Words(), qs = sample(pool, 4).map(function (w, i) { return i % 2 ? qPW(w, all) : qLP(w, all); });
-    return startQuiz({ title: "Khởi động · Ôn lớp 1", intro: "Bi cùng con ôn lại vài từ lớp 1 trước khi học " + lName(L) + " nhé!", qs: qs, onDone: function (sc, tot, stars) { stepDone(L.id, "w"); } });
+    return startQuiz({ title: "Khởi động · Ôn lớp 1", intro: "Bi ôn lại vài từ lớp 1 trước khi học " + lName(L) + " nhé!", qs: qs, onDone: function (sc, tot, stars) { stepDone(L.id, "w"); } });
   }
   go({ name: "warm", id: L.id });
 }
 VIEWS.warm = function () {
   var L = getL(V.id), i = LOP1.lessons.indexOf(L), prev = i > 0 ? LOP1.lessons[i - 1] : null;
-  var h = '<div class="talkrow">' + bw("cheer") + '<div class="bubble grow">Khởi động nào! Nghe bài vè, vỗ tay theo nhịp và hát cùng Bon nhé. ' + viBtn("Khởi động nào! Nghe bài vè, vỗ tay theo nhịp và hát cùng Bon nhé.") + "</div></div>";
+  var h = '<div class="talkrow">' + bw("cheer") + '<div class="bubble grow">Khởi động nào Bon! Nghe bài vè, vỗ tay theo nhịp và hát theo nhé. ' + viBtn("Khởi động nào Bon! Nghe bài vè, vỗ tay theo nhịp và hát theo nhé.") + "</div></div>";
   h += chantCard(L);
   if (prev) h += '<button class="btn wide big" data-act="warmquiz">🎯 Đoán hình: ôn bài ' + esc(prev.title) + "</button>";
   h += '<button class="btn primary wide big" data-act="warmdone">Xong khởi động ✓</button>';
@@ -339,7 +345,7 @@ VIEWS.learn = function () {
   h += '<div class="dots">'; cards.forEach(function (_, i) { h += '<span class="dot' + (i === V.i ? " on" : "") + '"></span>'; }); h += "</div>";
   if (c.k === "w") {
     h += '<section class="card fc pop"><div class="picbox">' + pic(c.w.e, "xl") + '</div><div class="word">' + esc(c.w.w) + '</div><div class="vi">' + esc(c.w.vi) + '</div><div class="row" style="justify-content:center;margin-top:12px">' + sayBtn(c.w.w) + sayBtn(c.w.w, "", true) + "</div></section>";
-    h += '<p class="center muted small">Nghe rồi nói to theo ' + buddy() + " 2 lần nhé!</p>";
+    h += '<p class="center muted small">Nghe rồi nói to theo 2 lần nhé, ' + buddy() + "!</p>";
   } else if (c.k === "p") {
     h += '<section class="card stack pop"><h3>Mẫu câu</h3><div class="talkrow">' + bw("happy") + '<div class="patbox grow"><div class="en">' + esc(c.p.en) + '</div><div class="muted" style="font-weight:700">' + esc(c.p.vi) + '</div></div></div><div class="row" style="justify-content:center">' + sayBtn(c.p.en) + sayBtn(c.p.en, "", true) + "</div>";
     if (L.sents) { h += '<div class="stack" style="gap:8px">'; L.sents.forEach(function (s) { h += '<div class="item">' + pic(s.e, "sm") + '<span class="grow"><b>' + esc(s.en) + '</b><br><span class="sub">' + esc(s.vi) + "</span></span>" + sayBtn(s.en, "sm") + "</div>"; }); h += "</div>"; }
@@ -356,12 +362,12 @@ ACTS.lnext = function () { var L = getL(V.id), n = learnCards(L).length; if (V.i
 
 /* ---- Bước 5: vận dụng ---- */
 VIEWS.use = function () {
-  var L = getL(V.id), h = '<div class="talkrow">' + bw("happy") + '<div class="bubble grow">Giờ con thử nói tiếng Anh nhé! Bấm micro rồi nói theo ' + buddy() + ".</div></div>";
+  var L = getL(V.id), h = '<div class="talkrow">' + bw("happy") + '<div class="bubble grow">Giờ ' + buddy() + " thử nói tiếng Anh nhé! Bấm micro rồi nói theo mẫu.</div></div>";
   if (ST.g === 3) {
     var ppl = []; L.dlg.forEach(function (l) { if (ppl.indexOf(l[0]) < 0) ppl.push(l[0]); });
     h += dlgCard(L, false);
     h += '<div class="row">'; ppl.forEach(function (p) { h += '<button class="btn primary grow" data-act="role" data-id="' + L.id + '" data-r="' + esc(p) + '">🎭 Đóng vai ' + esc(p) + "</button>"; }); h += "</div>";
-  } else h += '<button class="btn primary wide big" data-act="saylines" data-id="' + L.id + '">🎤 Nói theo Bon (' + (1 + L.sents.length) + " câu)</button>";
+  } else h += '<button class="btn primary wide big" data-act="saylines" data-id="' + L.id + '">🎤 Nói theo mẫu (' + (1 + L.sents.length) + " câu)</button>";
   h += parentCard(L);
   h += '<button class="btn ok wide big" data-act="usedone">Con đã luyện xong ✓</button>';
   return h;
@@ -376,7 +382,7 @@ function parentCard(L) {
 ACTS.usedone = function () { stepDone(V.id, "u"); SFX.play("star"); back(); };
 ACTS.saylines = function (el) {
   var L = getL(el.dataset.id), lines = [L.pattern].concat(L.sents).map(function (s) { return { en: s.en, vi: s.vi, me: true }; });
-  startTalk(lines, { title: "Nói theo Bon · " + L.title, lesson: L.id });
+  startTalk(lines, { title: "Nói theo mẫu · " + L.title, lesson: L.id });
 };
 ACTS.role = function (el) {
   var L = getL(el.dataset.id), r = el.dataset.r;
@@ -397,7 +403,7 @@ function dlgCard(L, compact) {
 }
 ACTS.dplay = function (el) {
   var L = getL(el.dataset.id);
-  VOICE.seq(L.dlg.map(function (l) { var v = voiceOf(l[0]); return { text: l[1], pitch: v.pitch, gender: v.gender, gap: 400 }; }), !!el.dataset.slow, function (i) {
+  VOICE.seq(L.dlg.map(function (l) { var v = voiceOf(l[0]); return { text: l[1], who: l[0], pitch: v.pitch, gender: v.gender, gap: 400 }; }), !!el.dataset.slow, function (i) {
     document.querySelectorAll(".dl").forEach(function (n, j) { n.classList.toggle("on", j === i); });
   }, function () { document.querySelectorAll(".dl").forEach(function (n) { n.classList.remove("on"); }); });
 };
@@ -426,7 +432,7 @@ VIEWS.dlg = function () {
 };
 ACTS.hide = function (el) { V[el.dataset.k] = !V[el.dataset.k]; render(); };
 ACTS.dquiz = function (el) {
-  var L = getL(el.dataset.id), seq = L.dlg.map(function (l) { var v = voiceOf(l[0]); return { text: l[1], pitch: v.pitch, gender: v.gender, gap: 400 }; });
+  var L = getL(el.dataset.id), seq = L.dlg.map(function (l) { var v = voiceOf(l[0]); return { text: l[1], who: l[0], pitch: v.pitch, gender: v.gender, gap: 400 }; });
   startQuiz({ title: "Nghe hội thoại · " + lName(L), qs: L.dq.map(function (q) { return qMC(q.q, null, q.o, 0, { seq: seq }); }), onDone: function (sc, tot, stars) { var d = P().dlg[L.id] || (P().dlg[L.id] = {}); d.best = Math.max(d.best || 0, sc); d.stars = Math.max(d.stars || 0, stars); save(); } });
 };
 
@@ -481,7 +487,7 @@ ACTS.lis = function (el) {
 
 /* ================= LUYỆN NÓI ================= */
 VIEWS.speak = function () {
-  var h = '<div class="talkrow">' + bw("happy") + '<div class="bubble grow">' + (MIC.ok() ? "Bấm micro rồi nói. " + buddy() + " sẽ nghe và tô màu: xanh là nói rõ, đỏ là nói lại nhé." : "Máy này chưa nghe được giọng con (nên dùng Chrome). Con vẫn luyện được: nghe mẫu, nói to theo rồi tự chấm.") + "</div></div>";
+  var h = '<div class="talkrow">' + bw("happy") + '<div class="bubble grow">' + (MIC.ok() ? "Bấm micro rồi nói. Máy sẽ nghe và tô màu: xanh là nói rõ, đỏ là nói lại nhé." : "Máy này chưa nghe được giọng con (nên dùng Chrome). Con vẫn luyện được: nghe mẫu, nói to theo rồi tự chấm.") + "</div></div>";
   LIST().forEach(function (L) {
     var t = P().talk[L.id];
     h += '<section class="item" style="flex-wrap:wrap"><span class="em">' + L.icon + '</span><span class="grow"><b>' + esc(lName(L)) + '</b><br><span class="sub">' + esc(pats(L)[0].en) + '</span></span><span class="row" style="gap:6px"><button class="btn sm" data-act="talkpat" data-id="' + L.id + '">🎤 Mẫu câu ' + (t ? starsHtml(t) : "") + "</button>";
@@ -526,7 +532,7 @@ VIEWS.talk = function () {
     h += '<button class="mic' + (V.rec ? " on" : "") + '" data-act="mic" aria-label="' + (V.rec ? "Dừng" : "Bấm để nói") + '">🎤</button><p class="muted small">' + (V.rec ? "Đang nghe… con nói cả câu nhé" : "Bấm micro rồi nói câu trên") + '</p><div class="heard" id="heard">' + esc(V.heard) + "</div>" + (V.msg ? '<div class="note">' + esc(V.msg) + "</div>" : "");
   } else {
     var ok = V.fb.pct >= 70;
-    h += '<div class="fb ' + (ok ? "ok" : "bad") + '">' + bw(ok ? "cheer" : "oops", "") + "<div><b>" + (ok ? "Tuyệt vời! " + V.fb.pct + "%" : "Gần đúng rồi! " + V.fb.pct + "%") + '</b><span class="small">' + buddy() + " nghe được: “" + esc(V.fb.heard) + "”</span></div></div>";
+    h += '<div class="fb ' + (ok ? "ok" : "bad") + '">' + bw(ok ? "cheer" : "oops", "") + "<div><b>" + (ok ? "Tuyệt vời! " + V.fb.pct + "%" : "Gần đúng rồi! " + V.fb.pct + "%") + '</b><span class="small">' + "Máy nghe được: “" + esc(V.fb.heard) + "”</span></div></div>";
     h += '<div class="row"><button class="btn grow" data-act="tkretry">🎤 Nói lại</button><button class="btn primary grow" data-act="tknext" data-focus>Tiếp ›</button></div>';
   }
   return h + "</section>";
@@ -537,7 +543,7 @@ AFTER.talk = function () {
   V.played = V.k;
   if (!c.me) {
     var arr = [], k = V.k; while (k < V.lines.length && !V.lines[k].me) { arr.push(V.lines[k]); k++; }
-    VOICE.seq(arr.map(function (l) { var v = voiceOf(l.who); return { text: l.en, pitch: v.pitch, gender: v.gender, gap: 350 }; }), false, null, function () { if (V.name === "talk") ACTS.tkskip(); });
+    VOICE.seq(arr.map(function (l) { var v = voiceOf(l.who); return { text: l.en, who: l.who, pitch: v.pitch, gender: v.gender, gap: 350 }; }), false, null, function () { if (V.name === "talk") ACTS.tkskip(); });
   } else setTimeout(function () { if (V.name === "talk" && !V.fb) VOICE.say(c.en); }, 250);
 };
 ACTS.tkskip = function () { VOICE.stop(); while (V.k < V.lines.length && !V.lines[V.k].me) V.k++; if (V.k >= V.lines.length) return tkFinish(); render(); };
@@ -664,7 +670,7 @@ VIEWS.alpha = function () {
 };
 ACTS.abc = function () { VOICE.seq([{ text: "A, B, C, D, E, F, G." }, { text: "H, I, J, K, L, M, N, O, P." }, { text: "Q, R, S, T, U, V." }, { text: "W, X, Y, and Z." }, { text: "Now I know my A B C!" }], false); };
 ACTS.abcquiz = function () {
-  var A = LOP1.alphabet, qs = sample(A, 8).map(function (a) { var o = shuffle([a].concat(sample(A.filter(function (x) { return x !== a; }), 2))); return { t: "lp", say: a.l, prompt: "Nghe và chọn chữ cái đúng", opts: o.map(function (x) { return { L: x.l }; }), a: o.indexOf(a), after: a.l + " is for " + a.w }; });
+  var A = LOP1.alphabet, qs = sample(A, 8).map(function (a) { var o = shuffle([a].concat(sample(A.filter(function (x) { return x !== a; }), 2))); return { t: "lp", say: a.l, prompt: "Nghe và chọn chữ cái đúng", opts: o.map(function (x) { return { L: x.l }; }), a: o.indexOf(a), after: a.l + " is for " + a.w + "." }; });
   startQuiz({ title: "Chữ cái", qs: qs, onDone: function () { dayDid("alpha"); save(); } });
 };
 ACTS.letter = function (el) { go({ name: "letter", l: el.dataset.l }); };
@@ -672,12 +678,12 @@ VIEWS.letter = function () {
   var a = LOP1.alphabet.filter(function (x) { return x.l === V.l; })[0], i = LOP1.alphabet.indexOf(a);
   var wordHtml = esc(a.w).replace(new RegExp(a.l, "i"), function (m) { return '<u style="color:var(--brand-d)">' + m + "</u>"; });
   var h = '<section class="card center stack"><div class="row" style="justify-content:center;gap:24px"><span class="display" style="font-size:5rem;font-weight:800;color:var(--brand-d);line-height:1">' + a.l + " " + a.l.toLowerCase() + "</span>" + pic(a.e, "xl") + '</div><div class="display" style="font-size:2rem;font-weight:800">' + wordHtml + "</div>" +
-    '<div class="row" style="justify-content:center">' + sayBtn(a.l + ". " + a.l + " is for " + a.w + ".") + sayBtn(a.w, "", true) + "</div></section>";
+    '<div class="row" style="justify-content:center">' + sayBtn(a.l + " is for " + a.w + ".") + sayBtn(a.w, "", true) + "</div></section>";
   h += '<section class="card stack"><div class="row"><h2 class="grow">✏️ Tập tô chữ ' + a.l + '</h2><button class="btn sm" data-act="tclear">Xóa</button></div><p class="muted small">Dùng ngón tay (hoặc chuột) tô theo nét chữ màu xám.</p><div class="traceWrap"><canvas id="tbg"></canvas><canvas id="tdraw"></canvas></div><button class="btn primary wide big" data-act="tcheck">Kiểm tra</button></section>';
   h += '<div class="row"><button class="btn grow" data-act="letter" data-l="' + LOP1.alphabet[(i + 25) % 26].l + '">‹ ' + LOP1.alphabet[(i + 25) % 26].l + '</button><button class="btn grow" data-act="letter" data-l="' + LOP1.alphabet[(i + 1) % 26].l + '">' + LOP1.alphabet[(i + 1) % 26].l + " ›</button></div>";
   return h;
 };
-AFTER.letter = function () { traceInit(V.l); setTimeout(function () { var a = LOP1.alphabet.filter(function (x) { return x.l === V.l; })[0]; VOICE.say(a.l + ". " + a.l + " is for " + a.w + "."); }, 200); };
+AFTER.letter = function () { traceInit(V.l); setTimeout(function () { var a = LOP1.alphabet.filter(function (x) { return x.l === V.l; })[0]; VOICE.say(a.l + " is for " + a.w + "."); }, 200); };
 var TR = null;
 function traceInit(ch) {
   var bg = $("#tbg"), dr = $("#tdraw"); if (!bg || !dr) return;
@@ -708,7 +714,7 @@ ACTS.tcheck = function () {
     if (ink) drawn++;
   }
   var c = inL ? cov / inL : 0, stray = drawn ? out / drawn : 1;
-  if (c > 0.55 && stray < 0.55) { P().alpha[V.l] = 1; dayDid("alpha"); bump(); save(); SFX.play("win"); confettiBurst(); toast("Tô đẹp quá! " + buddy() + " khen con ⭐"); }
+  if (c > 0.55 && stray < 0.55) { P().alpha[V.l] = 1; dayDid("alpha"); bump(); save(); SFX.play("win"); confettiBurst(); toast("Tô đẹp quá " + buddy() + " ơi! ⭐"); }
   else { SFX.play("bad"); toast(c <= 0.55 ? "Con tô thêm cho kín chữ nhé!" : "Con tô sát theo nét chữ hơn một chút nhé!"); }
 };
 
@@ -733,11 +739,11 @@ ACTS.rwq = function (el) {
 function wrongWords() { var p = P().words; return allWords().filter(function (w) { var s = p[w.w]; return s && s.b > 0 && (s.l === 0 || s.b > s.o); }); }
 VIEWS.review = function () {
   var ww = wrongWords(), lw = learnedWords();
-  var h = '<div class="talkrow">' + bw("think") + '<div class="bubble grow">Ôn lại từ cũ để nhớ thật lâu. ' + buddy() + " ghi lại từ nào con hay nhầm để ôn trước.</div></div>";
+  var h = '<div class="talkrow">' + bw("think") + '<div class="bubble grow">Ôn lại từ cũ để nhớ thật lâu. Trang ghi lại từ nào ' + buddy() + " hay nhầm để ôn trước.</div></div>";
   h += '<section class="card stack"><h2>🧠 Ôn từ hay nhầm</h2><p class="muted">' + (ww.length ? "Có " + ww.length + " từ con hay nhầm." : "Chưa có từ nào hay nhầm. Giỏi quá!") + '</p><div class="row"><button class="btn primary grow" data-act="revquiz" data-k="wrong"' + (ww.length ? "" : " disabled") + '>Ôn từ hay nhầm</button><button class="btn grow" data-act="revquiz" data-k="rand"' + (lw.length >= 3 ? "" : " disabled") + ">Ôn ngẫu nhiên</button></div></section>";
   if (ST.g === 3) {
     var t = P().g1test;
-    h += '<section class="card stack" style="background:var(--c8)"><h2>🎒 Kiểm tra kiến thức Lớp 1</h2><p>15 câu về từ vựng và mẫu câu lớp 1: màu sắc, số đếm, con vật, đồ ăn… Làm xong ' + buddy() + " chỉ ra chủ đề nào cần ôn.</p>";
+    h += '<section class="card stack" style="background:var(--c8)"><h2>🎒 Kiểm tra kiến thức Lớp 1</h2><p>15 câu về từ vựng và mẫu câu lớp 1: màu sắc, số đếm, con vật, đồ ăn… Làm xong, trang chỉ ra chủ đề nào cần ôn.</p>';
     if (t) { h += '<p><b>Lần gần nhất: ' + t.last + "/" + t.tot + "</b> · cao nhất " + t.best + "/" + t.tot + "</p>"; if (t.weak && t.weak.length) { h += '<p class="small"><b>Nên ôn:</b></p><div class="row">'; t.weak.forEach(function (id) { var g = getL(id); if (g) h += '<button class="btn sm" data-act="g1les" data-id="' + id + '">' + g.icon + " " + esc(g.title) + "</button>"; }); h += "</div>"; } }
     h += '<button class="btn primary wide big" data-act="g1test">' + (t ? "Làm lại bài kiểm tra" : "Bắt đầu kiểm tra") + "</button></section>";
     h += '<section class="card"><h3>Ôn theo chủ điểm</h3>'; LOP3.themes.forEach(function (th, ti) { h += '<button class="item" style="margin-top:8px" data-act="themerev" data-t="' + ti + '"><span class="em">' + th.icon + '</span><span class="grow"><b>' + esc(th.n) + '</b><br><span class="sub">' + esc(th.vi) + " · có lồng từ lớp 1</span></span></button>"; }); h += "</section>";
@@ -795,9 +801,9 @@ VIEWS.practice = function () {
 
 /* ================= TIẾN ĐỘ ================= */
 VIEWS.stats = function () {
-  var dk = Object.keys(ST.days).filter(function (k) { return ST.days[k] > 0; }), tot = 0; dk.forEach(function (k) { tot += ST.days[k]; });
+  var dk = Object.keys(P().days).filter(function (k) { return P().days[k] > 0; }), tot = 0; dk.forEach(function (k) { tot += P().days[k]; });
   var lw = learnedWords().length, aw = allWords().length, done = LIST().filter(function (L) { return lDone(L.id); }).length;
-  var h = '<div class="talkrow">' + bw("cheer") + '<div class="bubble grow">Con đã học ' + dk.length + " ngày, trả lời đúng " + tot + " câu. " + buddy() + " tự hào về con!</div></div>";
+  var h = '<div class="talkrow">' + bw("cheer") + '<div class="bubble grow">' + buddy() + " đã học " + dk.length + " ngày, trả lời đúng " + tot + " câu. Giỏi quá!</div></div>";
   h += '<div class="kpis"><div class="kpi"><span class="em">🔥</span><div><b>' + streak() + '</b><span>ngày liền</span></div></div><div class="kpi"><span class="em">⭐</span><div><b>' + totalStars() + '</b><span>ngôi sao</span></div></div><div class="kpi"><span class="em">📚</span><div><b>' + done + "/" + LIST().length + '</b><span>bài xong</span></div></div><div class="kpi"><span class="em">🔤</span><div><b>' + lw + "/" + aw + "</b><span>từ đã gặp</span></div></div></div>";
   h += '<section class="card stack"><h2>🎁 Sổ hình dán</h2><div class="stickers">';
   LIST().forEach(function (L) { var d = lDone(L.id); h += '<span class="stk' + (d ? " on" : "") + '" title="' + esc(lName(L)) + '">' + (d ? stickerOf(L) : '<span class="small muted">' + (isU(L) ? "U" : "") + lNum(L) + "</span>") + "</span>"; });
@@ -817,9 +823,8 @@ function skill(n, a, b) { return '<div><div class="row"><b class="grow">' + n + 
 VIEWS.settings = function () {
   var s = ST.set, C = window.Cloud;
   function seg(k, opts) { return '<div class="seg">' + opts.map(function (o) { return '<button data-act="set" data-k="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (String(s[k]) === String(o[0])) + '">' + o[1] + "</button>"; }).join("") + "</div>"; }
-  var h = '<section class="card stack"><h2>👦 Bé</h2><div class="field"><label for="nm">Tên của con</label><input type="text" id="nm" value="' + esc(ST.name) + '" placeholder="Ví dụ: Na" maxlength="20" autocomplete="off"></div>';
-  h += '<div class="field"><span class="lab">Lớp và bạn đồng hành</span><div class="row"><button class="btn grow' + (ST.g === 1 ? " primary" : "") + '" data-act="pick" data-g="1">Lớp 1 · Bon</button><button class="btn grow' + (ST.g === 3 ? " primary" : "") + '" data-act="pick" data-g="3">Lớp 3 · Bi</button></div></div></section>';
-  h += '<section class="card stack"><h2>🔊 Âm thanh</h2><div class="field"><span class="lab">Giọng đọc</span>' + seg("accent", [["us", "🇺🇸 Mỹ"], ["uk", "🇬🇧 Anh"]]) + '</div><div class="field"><span class="lab">Tốc độ đọc</span>' + seg("rate", [["normal", "Chậm vừa"], ["fast", "Bình thường"]]) + '</div><div class="field"><span class="lab">Tiếng hiệu ứng (ting, bụp…)</span>' + seg("sfx", [["true", "Bật"], ["false", "Tắt"]]) + "</div>";
+  var h = '<section class="card stack"><h2>👦 Người học</h2><p class="muted small">Bon học Lớp 1, Bi học Lớp 3. Tiến độ, sao, hình dán và chuỗi ngày học của mỗi bé được giữ riêng, đổi qua lại thoải mái.</p>' + switcher() + "</section>";
+  h += '<section class="card stack"><h2>🔊 Âm thanh</h2><div class="field"><span class="lab">Giọng đọc tiếng Anh</span>' + seg("voice", [["natural", "🎙️ Giọng tự nhiên"], ["device", "📱 Giọng của máy"]]) + '<span class="small muted">Giọng tự nhiên được thu sẵn, nghe giống người thật. Giọng của máy dùng khi cần giọng Anh – Anh.</span></div>' + (s.voice === "device" ? '<div class="field"><span class="lab">Giọng của máy</span>' + seg("accent", [["us", "🇺🇸 Mỹ"], ["uk", "🇬🇧 Anh"]]) + "</div>" : "") + '<div class="field"><span class="lab">Tốc độ đọc</span>' + seg("rate", [["normal", "Chậm vừa"], ["fast", "Bình thường"]]) + '</div><div class="field"><span class="lab">Tiếng hiệu ứng (ting, bụp…)</span>' + seg("sfx", [["true", "Bật"], ["false", "Tắt"]]) + "</div>";
   if (VOICE.hasVi()) h += '<div class="field"><span class="lab">Nút đọc hướng dẫn tiếng Việt</span>' + seg("vi", [["true", "Bật"], ["false", "Tắt"]]) + "</div>";
   h += '<button class="btn" data-act="sndtest">🎵 Thử âm thanh</button></section>';
   h += '<section class="card stack"><h2>🎯 Mục tiêu mỗi ngày</h2>' + seg("goal", [[5, "5 câu"], [10, "10 câu"], [20, "20 câu"]]) + "</section>";
@@ -828,13 +833,12 @@ VIEWS.settings = function () {
   else if (C && C.ready) h += '<p>Đăng nhập bằng tài khoản Google để lưu tiến độ và học tiếp trên điện thoại, máy tính khác.</p><button class="btn primary" data-act="login">G Đăng nhập bằng Google</button>';
   else h += '<p class="muted">Đăng nhập Google chưa được bật cho trang này. Tiến độ đang lưu trên máy. (Người quản trị trang làm theo README.md, mục “Bật đăng nhập Google”.)</p>';
   h += "</section>";
-  h += '<section class="card stack"><h2>🗑️ Học lại từ đầu</h2><p class="muted small">Xóa toàn bộ sao, hình dán và kết quả của Lớp ' + ST.g + ".</p><button class=\"btn\" data-act=\"reset\">" + (V.confirmReset ? "Bấm lần nữa để xóa hẳn" : "Xóa tiến độ Lớp " + ST.g) + "</button></section>";
+  h += '<section class="card stack"><h2>🗑️ Cho ' + buddy() + ' học lại từ đầu</h2><p class="muted small">Chỉ xóa sao, hình dán và kết quả của ' + buddy() + ". Tiến độ của " + (ST.g === 1 ? "Bi" : "Bon") + " không bị ảnh hưởng. Không cần xóa khi chỉ muốn đổi người học.</p><button class=\"btn\" data-act=\"reset\">" + (V.confirmReset ? "Bấm lần nữa để xóa hẳn" : "Xóa tiến độ của " + buddy()) + "</button></section>";
   return h;
 };
-AFTER.settings = function () { var n = $("#nm"); if (n) n.addEventListener("change", function () { ST.name = n.value.trim().slice(0, 20); save(); toast("Đã lưu tên."); }); };
-ACTS.set = function (el) { var k = el.dataset.k, v = el.dataset.v; ST.set[k] = v === "true" ? true : v === "false" ? false : (k === "goal" ? +v : v); save(); render(); if (k === "accent" || k === "rate") VOICE.say("Hello! I'm " + buddy() + "."); };
-ACTS.sndtest = function () { SFX.play("ok"); setTimeout(function () { VOICE.say("Hello! I'm " + buddy() + ". Can you hear me?"); }, 500); };
-ACTS.reset = function () { if (!V.confirmReset) { V.confirmReset = true; render(); return; } ST.p[ST.g] = blankGrade(); save(); V.confirmReset = false; toast("Đã xóa tiến độ Lớp " + ST.g + "."); render(); };
+ACTS.set = function (el) { var k = el.dataset.k, v = el.dataset.v; ST.set[k] = v === "true" ? true : v === "false" ? false : (k === "goal" ? +v : v); save(); render(); if (k === "accent" || k === "rate" || k === "voice") VOICE.say("Hello " + buddy() + "! Can you hear me?"); };
+ACTS.sndtest = function () { SFX.play("ok"); setTimeout(function () { VOICE.say("Hello " + buddy() + "! Can you hear me?"); }, 500); };
+ACTS.reset = function () { if (!V.confirmReset) { V.confirmReset = true; render(); return; } ST.p[ST.g] = blankGrade(); save(); V.confirmReset = false; toast("Đã xóa tiến độ của " + buddy() + "."); render(); };
 ACTS.login = function () { if (window.Cloud && Cloud.ready) Cloud.signIn().catch(function (e) { toast("Chưa đăng nhập được: " + ((e && e.code) || "lỗi") + ". Thử lại nhé."); }); };
 ACTS.logout = function () { if (window.Cloud && Cloud.user) Cloud.signOut().then(function () { toast("Đã đăng xuất. Tiến độ vẫn giữ trên máy này."); render(); }); };
 
@@ -1025,6 +1029,13 @@ function confettiBurst() {
 }
 
 /* ================= SỰ KIỆN ================= */
+ACTS.switch = function (el) {
+  var g = +el.dataset.g; if (g === ST.g) return;
+  ST.g = g; save(); STACK = []; V = { name: "home" }; render(); window.scrollTo(0, 0);
+  toast("Đã chuyển sang " + buddy() + " (Lớp " + g + "). Tiến độ của " + (g === 1 ? "Bi" : "Bon") + " vẫn được giữ nguyên.");
+  setTimeout(function () { VOICE.say("Hi " + buddy() + "! Let's learn English!"); }, 200);
+};
+
 ACTS.nav = function (el) { var v = el.dataset.v; go({ name: v }, true); };
 ACTS.back = function () { back(); };
 ACTS.say = function (el) { VOICE.say(el.dataset.t, !!el.dataset.slow); };

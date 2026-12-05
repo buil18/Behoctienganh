@@ -44,7 +44,7 @@ function gameFinish(max, starsOverride) {
   if (V.lesson) stepDone(V.lesson, "g", null);
   dayDid("game"); save();
   SFX.play("win"); render(); confettiBurst();
-  later(function () { VOICE.say(st === 3 ? "Excellent! You are a star!" : st === 2 ? "Good job!" : "Nice try! Let's play again!", false, { pitch: 1.35, gender: "m" }); }, 500);
+  later(function () { VOICE.say(st === 3 ? "Excellent! You are a star!" : st === 2 ? "Good job!" : "Nice try! Let's play again!"); }, 500);
 }
 function gameResult() {
   return '<section class="card result stack">' + bw("cheer", "") + '<div class="bigstars">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= V.stars ? "" : "off") + '">⭐</i>'; }).join("") + '</div><div class="score">' + V.score + " điểm</div><h2>" + (V.stars === 3 ? "Siêu quá!" : V.stars === 2 ? "Giỏi lắm!" : "Chơi lại nhé, con sẽ giỏi hơn!") + "</h2>" + (V.newBest ? '<span class="pill ok">🏆 Kỷ lục mới!</span>' : '<span class="muted small">Kỷ lục: ' + P().games[V.kind].best + " điểm</span>") + '</section><div class="row"><button class="btn grow" data-act="g:again">🔁 Chơi lại</button><button class="btn primary grow" data-act="back" data-focus>Xong ›</button></div>';
@@ -72,7 +72,7 @@ var GAMES = {};
 
 /* ================= 1. NGHE VÀ CHẠM TRANH ================= */
 GAMES.tap = {
-  title: "Nghe và chạm tranh", icon: "👂", desc: "Nghe Bon/Bi đọc từ, chạm thật nhanh vào hình đúng.",
+  title: "Nghe và chạm tranh", icon: "👂", desc: "Nghe đọc từ, chạm thật nhanh vào hình đúng.",
   init: function () {
     var P0 = uniqPics(V.pool); if (P0.length < 4) P0 = uniqPics(P0.concat(allWords()));
     var n = ST.g === 1 ? 3 : 4;
@@ -130,16 +130,16 @@ GAMES.body = {
     el.classList.add(ok ? "hit" : "miss");
     if (ok) {
       V.lock = true; if (!V.miss) V.score++; SFX.play("ok"); bump(); save();
-      VOICE.say("Yes! " + cap(p) + ".");
+      VOICE.say("Yes! Well done!");
       later(function () { V.i++; V.miss = false; V.lock = false; if (V.i >= V.n) return gameFinish(V.n); render(); later(function () { VOICE.say(BODY_CMD[V.seq[V.i]][0]); }, 300); }, 1300);
-    } else { V.miss = true; SFX.play("bad"); later(function () { VOICE.say("This is your " + got + ". " + BODY_CMD[p][0]); }, 400); }
+    } else { V.miss = true; SFX.play("bad"); later(function () { VOICE.seq([{ text: "Try again!" }, { text: BODY_CMD[p][0] }]); }, 400); }
   }
 };
 
 /* ================= 3. ĐẾM VÀ CHỌN ================= */
 var CNT = [["🍎", "apples"], ["🐟", "fish"], ["⭐", "stars"], ["🦆", "ducks"], ["🚗", "cars"], ["🎈", "balloons"], ["🐱", "cats"], ["🍌", "bananas"], ["🐶", "dogs"], ["⚽", "balls"]];
 GAMES.count = {
-  title: "Đếm và chọn", icon: "🔢", desc: "Đếm đồ vật rồi chọn đúng số. Bon đếm cùng con!",
+  title: "Đếm và chọn", icon: "🔢", desc: "Đếm đồ vật rồi chọn đúng số. Máy đếm lại cùng bé!",
   init: function () {
     var lo = 1, hi = 10;
     if (V.lesson === "l8") hi = 5; if (V.lesson === "l9") lo = 6;
@@ -165,7 +165,7 @@ GAMES.count = {
       V.lock = true; if (!V.miss) V.score++; el.classList.add("right"); SFX.play("ok"); bump(); save();
       var sp = document.querySelectorAll("#cbox span"), words = [];
       for (var i = 1; i <= r.n; i++) words.push({ text: NUMW[i], gap: 60 });
-      words.push({ text: cap(NUMW[r.n]) + " " + r.it[1] + "!" });
+      words.push({ text: "Great job!" });
       VOICE.seq(words, false, function (k) { sp.forEach(function (s, j) { s.classList.toggle("lit", j === k); }); }, function () {
         if (V.name !== "game") return; V.i++; V.miss = false; V.lock = false; if (V.i >= V.n) return gameFinish(V.n); render(); later(GAMES.count.ask, 300);
       });
@@ -211,7 +211,7 @@ GAMES.colour = {
     if (!V.paint) { toast("Con chọn hộp màu trước nhé!"); SFX.play("bad"); return; }
     if (o === c.o && V.paint === c.c) {
       V.lock = true; V.fill[o] = PAINT[V.paint]; if (!V.miss) V.score++; SFX.play("paint"); bump(); save(); render();
-      later(function () { SFX.play("ok"); VOICE.say("Great! The " + o + " is " + c.c + "."); }, 250);
+      later(function () { SFX.play("ok"); VOICE.say("Great job!"); }, 250);
       later(function () {
         V.i++; V.miss = false; V.lock = false; V.paint = null;
         if (V.i >= V.n) return gameFinish(V.n);
@@ -220,7 +220,7 @@ GAMES.colour = {
       }, 1900);
     } else {
       V.miss = true; SFX.play("bad");
-      VOICE.say(o !== c.o ? "That is the " + o + ". Colour the " + c.o + "." : "That is " + V.paint + ". Colour it " + c.c + ".");
+      VOICE.seq([{ text: "Try again!" }, { text: "Colour the " + c.o + " " + c.c + "." }]);
     }
   }
 };
@@ -312,7 +312,7 @@ GAMES.balloon = {
         if (b.gone) return; b.y -= b.sp * dt; var el = document.getElementById("bl" + k); if (el) el.style.top = b.y + "px";
         if (b.y < -170) { if (b.w === t) escaped = true; b.y = 470; }
       });
-      if (escaped && !V.lock) { V.lock = true; V.miss = true; SFX.play("whoosh"); VOICE.say("It's " + t.w + "."); toast("Bóng bay mất rồi! Đáp án: " + t.w); later(GAMES.balloon.next, 1600); return; }
+      if (escaped && !V.lock) { V.lock = true; V.miss = true; SFX.play("whoosh"); VOICE.say(t.w); toast("Bóng bay mất rồi! Đáp án: " + t.w); later(GAMES.balloon.next, 1600); return; }
       GT.raf = requestAnimationFrame(step);
     }
     GT.raf = requestAnimationFrame(step);
@@ -389,7 +389,7 @@ GAMES.train = {
 
 /* ================= 9. TRÒ CHUYỆN VỚI BI ================= */
 GAMES.chat = {
-  title: "Trò chuyện với Bi", icon: "💬", desc: "Bi hỏi, con chọn hoặc nói câu trả lời đúng.",
+  title: "Trò chuyện với cô Hoa", icon: "💬", desc: "Cô Hoa hỏi, Bi chọn hoặc nói câu trả lời đúng.",
   init: function () {
     var all = [], mine = [];
     LOP3.units.forEach(function (u) { (u.qa || []).forEach(function (x) { all.push(x); }); });
@@ -399,10 +399,10 @@ GAMES.chat = {
     V.n = V.qs.length; V.i = 0; V.log = []; V.miss = false; V.lock = false; V.rec = false;
   },
   start: function () { GAMES.chat.ask(); },
-  ask: function () { var q = V.qs[V.i]; V.log.push({ who: "Bi", t: q.q }); render(); later(function () { VOICE.say(q.q, false, { pitch: 1.35, gender: "m" }); }, 250); },
+  ask: function () { var q = V.qs[V.i]; V.log.push({ who: "T", t: q.q }); render(); later(function () { VOICE.say(q.q, false, { who: "Ms Hoa", pitch: 1.0, gender: "f" }); }, 250); },
   view: function () {
     var q = V.qs[V.i], h = hud(roundTxt()) + '<section class="card stack"><div class="dlines">';
-    V.log.forEach(function (l) { var me = l.who !== "Bi"; h += '<div class="dl' + (me ? " r" : "") + '"><span class="av" style="background:' + (me ? "#FF8A3D" : "#3D7BFF") + '">' + (me ? "🙂" : "B") + '</span><div class="bb"><div class="who">' + (me ? "Con" : "Bi") + '</div><div class="en">' + esc(l.t) + "</div></div></div>"; });
+    V.log.forEach(function (l) { var me = l.who !== "T"; h += '<div class="dl' + (me ? " r" : "") + '"><span class="av' + (me ? " avk" : "") + '" style="background:' + (me ? "#3D7BFF" : "#1C8B8B") + '">' + (me ? buddySVG("Bi", "happy") : "H") + '</span><div class="bb"><div class="who">' + (me ? "Bi" : "Cô Hoa") + '</div><div class="en">' + esc(l.t) + "</div></div></div>"; });
     h += "</div>";
     if (!V.lock) {
       h += '<div class="row"><button class="say sm" data-act="g:say">🔊</button><span class="muted small grow">' + esc(q.vi.split(" – ")[0]) + "</span></div><div class=\"chatopts\">";
@@ -414,7 +414,7 @@ GAMES.chat = {
   },
   act: function (a, el) {
     var q = V.qs[V.i];
-    if (a === "say") return VOICE.say(q.q, false, { pitch: 1.35, gender: "m" });
+    if (a === "say") return VOICE.say(q.q, false, { who: "Ms Hoa", pitch: 1.0, gender: "f" });
     if (V.lock) return;
     if (a === "pick") return GAMES.chat.answer(q.opts[+el.dataset.k], el);
     if (a === "mic") {
@@ -424,7 +424,7 @@ GAMES.chat = {
         V.rec = false; if (V.name !== "game") return;
         if (!t) { render(); toast("Chưa nghe rõ, con nói lại nhé!"); return; }
         var best = null, bs = 0; q.opts.forEach(function (o) { var s = speechScore(o, t).pct; if (s > bs) { bs = s; best = o; } });
-        if (bs >= 60) GAMES.chat.answer(best, null); else { render(); toast("Bi nghe được: “" + t + "”. Con thử lại nhé!"); }
+        if (bs >= 60) GAMES.chat.answer(best, null); else { render(); toast("Máy nghe được: “" + t + "”. Bi thử lại nhé!"); }
       });
     }
   },
@@ -434,7 +434,7 @@ GAMES.chat = {
       V.lock = true; if (!V.miss) V.score++; bump(); save(); V.log.push({ who: "me", t: o }); SFX.play("ok"); render();
       VOICE.say(o, false, { pitch: 1.2, gender: "f" });
       later(function () { V.i++; V.miss = false; V.lock = false; if (V.i >= V.n) return gameFinish(V.n); GAMES.chat.ask(); }, 2200);
-    } else { V.miss = true; SFX.play("bad"); if (el) { el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong"); } VOICE.say(q.q, false, { pitch: 1.35, gender: "m" }); }
+    } else { V.miss = true; SFX.play("bad"); if (el) { el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong"); } VOICE.say(q.q, false, { who: "Ms Hoa", pitch: 1.0, gender: "f" }); }
   }
 };
 

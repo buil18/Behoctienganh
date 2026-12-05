@@ -8,14 +8,16 @@ var LSK = "bht_state_v1";
 function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
-function blankGrade() { return { les: {}, words: {}, games: {}, gram: {}, read: {}, ph: {}, alpha: {}, trace: {}, dlg: {}, talk: {}, g1test: null, lis: {} }; }
+function blankGrade() { return { les: {}, words: {}, games: {}, gram: {}, read: {}, ph: {}, alpha: {}, trace: {}, dlg: {}, talk: {}, g1test: null, lis: {}, days: {}, today: { d: "", n: 0 } }; }
 function normState(s) {
   s = s && typeof s === "object" ? s : {};
+  var p1 = Object.assign(blankGrade(), (s.p && s.p[1]) || {}), p3 = Object.assign(blankGrade(), (s.p && s.p[3]) || {});
+  /* bản cũ: ngày học dùng chung -> chuyển vào bé đang học */
+  if (s.days && Object.keys(s.days).length) { var cur = s.g === 3 ? p3 : p1; if (!Object.keys(cur.days).length) { cur.days = s.days; if (s.today) cur.today = s.today; } }
   return {
-    v: 1, g: s.g === 1 || s.g === 3 ? s.g : 0, name: typeof s.name === "string" ? s.name : "",
-    set: Object.assign({ rate: "normal", accent: "us", sfx: true, vi: true, goal: 10 }, s.set || {}),
-    p: { 1: Object.assign(blankGrade(), (s.p && s.p[1]) || {}), 3: Object.assign(blankGrade(), (s.p && s.p[3]) || {}) },
-    days: s.days || {}, today: s.today && s.today.d ? s.today : { d: "", n: 0 }, t: s.t || 0
+    v: 2, g: s.g === 1 || s.g === 3 ? s.g : 0, name: typeof s.name === "string" ? s.name : "",
+    set: Object.assign({ rate: "normal", accent: "us", voice: "natural", sfx: true, vi: true, goal: 10 }, s.set || {}),
+    p: { 1: p1, 3: p3 }, t: s.t || 0
   };
 }
 var ST = normState(lsGet(LSK));
@@ -23,12 +25,12 @@ function P() { return ST.p[ST.g || 1]; }
 
 function pad2(n) { return String(n).padStart(2, "0"); }
 function dkey(d) { d = d || new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
-function todayN() { return ST.today.d === dkey() ? ST.today.n : 0; }
-function bump() { var d = dkey(); if (ST.today.d !== d) ST.today = { d: d, n: 0 }; ST.today.n++; ST.days[d] = Math.max(ST.days[d] || 0, ST.today.n); }
+function todayN() { return P().today.d === dkey() ? P().today.n : 0; }
+function bump() { var d = dkey(); if (P().today.d !== d) P().today = { d: d, n: 0 }; P().today.n++; P().days[d] = Math.max(P().days[d] || 0, P().today.n); }
 function streak() {
   var d = new Date(), n = 0;
-  if (!(ST.days[dkey(d)] > 0)) d.setDate(d.getDate() - 1);
-  while (ST.days[dkey(d)] > 0) { n++; d.setDate(d.getDate() - 1); }
+  if (!(P().days[dkey(d)] > 0)) d.setDate(d.getDate() - 1);
+  while (P().days[dkey(d)] > 0) { n++; d.setDate(d.getDate() - 1); }
   return n;
 }
 /* ghi kết quả một từ */
@@ -74,10 +76,9 @@ function mergeState(a, b) {
     O.words = {};
     for (k in ws) { var p = A.words[k], q = B.words[k]; O.words[k] = !p ? q : !q ? p : ((p.t || 0) >= (q.t || 0) ? p : q); }
     O.g1test = A.g1test && B.g1test ? (A.g1test.best >= B.g1test.best ? A.g1test : B.g1test) : (A.g1test || B.g1test);
+    O.days = {}; for (k in A.days) O.days[k] = A.days[k]; for (k in B.days) O.days[k] = Math.max(O.days[k] || 0, B.days[k]);
+    O.today = A.today.d === B.today.d ? { d: A.today.d, n: Math.max(A.today.n, B.today.n), k: Object.assign({}, A.today.k || {}, B.today.k || {}) } : (A.today.d > B.today.d ? A.today : B.today);
   });
-  var d; for (d in a.days) o.days[d] = Math.max(o.days[d] || 0, a.days[d]); for (d in b.days) o.days[d] = Math.max(o.days[d] || 0, b.days[d]);
-  if (a.today.d === b.today.d) o.today = { d: a.today.d, n: Math.max(a.today.n, b.today.n) };
-  if (!o.name) o.name = a.name || b.name;
   return o;
 }
 
@@ -88,7 +89,6 @@ window.addEventListener("cloud-user", function (ev) {
   Cloud.load().then(function (txt) {
     var remote = null; try { remote = txt ? JSON.parse(txt) : null; } catch (e) {}
     if (remote) ST = mergeState(ST, remote);
-    if (!ST.name && u.displayName) ST.name = u.displayName.split(" ").slice(-1)[0];
     lsSet(LSK, ST);
     Cloud.save(JSON.stringify(ST)).catch(function () {});
     if (typeof render === "function") render();
